@@ -48,9 +48,7 @@
                     @click="showPassword = !showPassword"
                   >
                     <svg v-if="showPassword" aria-hidden="true" viewBox="0 0 24 24">
-                      <path
-                        d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.5 5.2A9.8 9.8 0 0 1 12 5c5.5 0 9 5 9 7a8.5 8.5 0 0 1-2 3M6.2 6.2C4.2 7.5 3 10.2 3 12c0 2 3.5 7 9 7 1.4 0 2.7-.3 3.8-.8"
-                      />
+                      <path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.5 5.2A9.8 9.8 0 0 1 12 5c5.5 0 9 5 9 7a8.5 8.5 0 0 1-2 3M6.2 6.2C4.2 7.5 3 10.2 3 12c0 2 3.5 7 9 7 1.4 0 2.7-.3 3.8-.8" />
                     </svg>
                     <svg v-else aria-hidden="true" viewBox="0 0 24 24">
                       <path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" />
@@ -79,9 +77,7 @@
                     @click="showPasswordConfirmation = !showPasswordConfirmation"
                   >
                     <svg v-if="showPasswordConfirmation" aria-hidden="true" viewBox="0 0 24 24">
-                      <path
-                        d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.5 5.2A9.8 9.8 0 0 1 12 5c5.5 0 9 5 9 7a8.5 8.5 0 0 1-2 3M6.2 6.2C4.2 7.5 3 10.2 3 12c0 2 3.5 7 9 7 1.4 0 2.7-.3 3.8-.8"
-                      />
+                      <path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.5 5.2A9.8 9.8 0 0 1 12 5c5.5 0 9 5 9 7a8.5 8.5 0 0 1-2 3M6.2 6.2C4.2 7.5 3 10.2 3 12c0 2 3.5 7 9 7 1.4 0 2.7-.3 3.8-.8" />
                     </svg>
                     <svg v-else aria-hidden="true" viewBox="0 0 24 24">
                       <path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" />
@@ -112,39 +108,44 @@
 </template>
 
 <script setup>
-import { reactive, ref } from "vue";
-import { useRouter } from "vue-router";
-import AlertMessage from "../../components/AlertMessage.vue";
-import api from "../../services/api";
+import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import AlertMessage from '@/components/AlertMessage.vue'
+import { register } from '@/api/auth'
+import { useAuth } from '@/composables/useAuth'
 
-const router = useRouter();
+const router = useRouter()
+const { setAuth } = useAuth()
+
 const form = reactive({
-  name: "",
-  email: "",
-  password: "",
-  password_confirmation: "",
-});
-const errors = ref({});
-const loading = ref(false);
-const notice = ref("");
-const showPassword = ref(false);
-const showPasswordConfirmation = ref(false);
+  name: '',
+  email: '',
+  password: '',
+  password_confirmation: '',
+})
+const errors  = ref({})
+const loading = ref(false)
+const notice  = ref('')
+const showPassword             = ref(false)
+const showPasswordConfirmation = ref(false)
 
 const submit = async () => {
-  loading.value = true;
-  errors.value = {};
-  notice.value = "";
+  loading.value = true
+  errors.value  = {}
+  notice.value  = ''
 
   try {
-    await api.post("/register", form);
-    notice.value = "Registration successful. Redirecting to login.";
-    setTimeout(() => router.push("/login"), 700);
+    const { data } = await register(form)       // POST /api/register
+    setAuth(data.data.token, data.data.user)    // auto-login, token stored
+    router.push('/products')                    // go straight in, no redirect delay
   } catch (error) {
     if (error.response?.status === 422) {
-      errors.value = error.response.data.errors || {};
+      errors.value = error.response.data.errors ?? {}
+    } else {
+      notice.value = 'Registration failed. Please try again.'
     }
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 </script>

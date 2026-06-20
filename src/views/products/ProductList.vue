@@ -49,7 +49,7 @@
               <tbody>
                 <tr v-for="product in products" :key="product.id">
                   <td class="fw-semibold">{{ product.name }}</td>
-                  <td>{{ product.category?.name || "-" }}</td>
+                  <td>{{ product.category?.name || '-' }}</td>
                   <td>${{ Number(product.price).toFixed(2) }}</td>
                   <td>{{ product.stock }}</td>
                   <td class="text-end">
@@ -74,46 +74,50 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from "vue";
-import AlertMessage from "../../components/AlertMessage.vue";
-import LoadingSpinner from "../../components/LoadingSpinner.vue";
-import PaginationControls from "../../components/PaginationControls.vue";
-import api from "../../services/api";
+import { onMounted, ref } from 'vue'
+import AlertMessage from '@/components/AlertMessage.vue'
+import LoadingSpinner from '@/components/LoadingSpinner.vue'
+import PaginationControls from '@/components/PaginationControls.vue'
+import { getProducts, deleteProduct } from '@/api/products'
 
-const products = ref([]);
-const meta = ref(null);
-const loading = ref(false);
-const notice = ref("");
-const search = ref("");
+const products = ref([])
+const meta    = ref(null)
+const loading = ref(false)
+const notice  = ref('')
+const search  = ref('')
 
 const fetchProducts = async (page = 1) => {
-  loading.value = true;
+  loading.value = true
   try {
-    const response = await api.get("/products", {
-      params: {
-        page,
-        search: search.value || undefined,
-      },
-    });
-    products.value = response.data.data.data;
-    meta.value = response.data.data.meta;
+    const { data } = await getProducts({                    // GET /api/products?page=1&search=...
+      page,
+      search: search.value || undefined,
+    })
+    products.value = data.data.data
+    meta.value     = data.data.meta
+  } catch {
+    notice.value = 'Failed to load products.'
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 
 const clearSearch = () => {
-  search.value = "";
-  fetchProducts(1);
-};
+  search.value = ''
+  fetchProducts(1)
+}
 
 const removeProduct = async (id) => {
-  if (!confirm("Delete this product?")) return;
+  if (!confirm('Delete this product?')) return
 
-  await api.delete(`/products/${id}`);
-  notice.value = "Product deleted successfully.";
-  await fetchProducts(meta.value?.current_page || 1);
-};
+  try {
+    await deleteProduct(id)                                 // DELETE /api/products/:id
+    notice.value = 'Product deleted successfully.'
+    await fetchProducts(meta.value?.current_page || 1)
+  } catch {
+    notice.value = 'Failed to delete product.'
+  }
+}
 
-onMounted(() => fetchProducts());
+onMounted(() => fetchProducts())
 </script>

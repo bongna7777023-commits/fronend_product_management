@@ -7,7 +7,7 @@ import ProductForm from "../views/products/ProductForm.vue";
 import ProductList from "../views/products/ProductList.vue";
 
 const routes = [
-  { path: "/", redirect: "/products" },
+  { path: "/", redirect: "/login" },
   { path: "/login", name: "login", component: Login, meta: { guestOnly: true } },
   { path: "/register", name: "register", component: Register, meta: { guestOnly: true } },
   { path: "/categories", name: "categories.index", component: CategoryList, meta: { requiresAuth: true } },

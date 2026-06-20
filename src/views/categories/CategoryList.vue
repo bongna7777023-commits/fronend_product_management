@@ -28,7 +28,7 @@
               <tbody>
                 <tr v-for="category in categories" :key="category.id">
                   <td class="fw-semibold">{{ category.name }}</td>
-                  <td>{{ category.description || "-" }}</td>
+                  <td>{{ category.description || '-' }}</td>
                   <td>{{ category.products_count ?? 0 }}</td>
                   <td class="text-end">
                     <RouterLink class="btn btn-sm btn-outline-primary me-2" :to="`/categories/${category.id}/edit`">
@@ -52,35 +52,41 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from "vue";
-import AlertMessage from "../../components/AlertMessage.vue";
-import LoadingSpinner from "../../components/LoadingSpinner.vue";
-import PaginationControls from "../../components/PaginationControls.vue";
-import api from "../../services/api";
+import { onMounted, ref } from 'vue'
+import AlertMessage from '@/components/AlertMessage.vue'
+import LoadingSpinner from '@/components/LoadingSpinner.vue'
+import PaginationControls from '@/components/PaginationControls.vue'
+import { getCategories, deleteCategory } from '@/api/categories'
 
-const categories = ref([]);
-const meta = ref(null);
-const loading = ref(false);
-const notice = ref("");
+const categories = ref([])
+const meta    = ref(null)
+const loading = ref(false)
+const notice  = ref('')
 
 const fetchCategories = async (page = 1) => {
-  loading.value = true;
+  loading.value = true
   try {
-    const response = await api.get("/categories", { params: { page } });
-    categories.value = response.data.data.data;
-    meta.value = response.data.data.meta;
+    const { data } = await getCategories({ page })        // GET /api/categories?page=1
+    categories.value = data.data.data
+    meta.value       = data.data.meta
+  } catch {
+    notice.value = 'Failed to load categories.'
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 
 const removeCategory = async (id) => {
-  if (!confirm("Delete this category? Related products will also be deleted.")) return;
+  if (!confirm('Delete this category? Related products will also be deleted.')) return
 
-  await api.delete(`/categories/${id}`);
-  notice.value = "Category deleted successfully.";
-  await fetchCategories(meta.value?.current_page || 1);
-};
+  try {
+    await deleteCategory(id)                              // DELETE /api/categories/:id
+    notice.value = 'Category deleted successfully.'
+    await fetchCategories(meta.value?.current_page || 1)
+  } catch {
+    notice.value = 'Failed to delete category.'
+  }
+}
 
-onMounted(() => fetchCategories());
+onMounted(() => fetchCategories())
 </script>

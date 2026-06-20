@@ -41,9 +41,7 @@
                   @click="showPassword = !showPassword"
                 >
                   <svg v-if="showPassword" aria-hidden="true" viewBox="0 0 24 24">
-                    <path
-                      d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.5 5.2A9.8 9.8 0 0 1 12 5c5.5 0 9 5 9 7a8.5 8.5 0 0 1-2 3M6.2 6.2C4.2 7.5 3 10.2 3 12c0 2 3.5 7 9 7 1.4 0 2.7-.3 3.8-.8"
-                    />
+                    <path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.5 5.2A9.8 9.8 0 0 1 12 5c5.5 0 9 5 9 7a8.5 8.5 0 0 1-2 3M6.2 6.2C4.2 7.5 3 10.2 3 12c0 2 3.5 7 9 7 1.4 0 2.7-.3 3.8-.8" />
                   </svg>
                   <svg v-else aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" />
@@ -71,40 +69,39 @@
 </template>
 
 <script setup>
-import { reactive, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import AlertMessage from "../../components/AlertMessage.vue";
-import api from "../../services/api";
+import { reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import AlertMessage from '@/components/AlertMessage.vue'
+import { login } from '@/api/auth'
+import { useAuth } from '@/composables/useAuth'
 
-const route = useRoute();
-const router = useRouter();
-const form = reactive({
-  email: "",
-  password: "",
-});
-const errors = ref({});
-const loading = ref(false);
-const notice = ref("");
-const showPassword = ref(false);
+const route  = useRoute()
+const router = useRouter()
+const { setAuth } = useAuth()
+
+const form = reactive({ email: '', password: '' })
+const errors  = ref({})
+const loading = ref(false)
+const notice  = ref('')
+const showPassword = ref(false)
 
 const submit = async () => {
-  loading.value = true;
-  errors.value = {};
-  notice.value = "";
+  loading.value = true
+  errors.value  = {}
+  notice.value  = ''
 
   try {
-    const response = await api.post("/login", form);
-    localStorage.setItem("auth_token", response.data.data.token);
-    localStorage.setItem("auth_user", JSON.stringify(response.data.data.user));
-    router.push(route.query.redirect || "/products");
+    const { data } = await login(form)          // POST /api/login
+    setAuth(data.data.token, data.data.user)    // saves auth_token + auth_user
+    router.push(route.query.redirect || '/products')
   } catch (error) {
     if (error.response?.status === 422) {
-      errors.value = error.response.data.errors || {};
+      errors.value = error.response.data.errors ?? {}
     } else {
-      notice.value = "Unable to login. Please try again.";
+      notice.value = 'Unable to login. Please try again.'
     }
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 </script>

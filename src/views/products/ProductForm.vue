@@ -82,85 +82,90 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import AlertMessage from "../../components/AlertMessage.vue";
-import LoadingSpinner from "../../components/LoadingSpinner.vue";
-import api from "../../services/api";
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import AlertMessage from '@/components/AlertMessage.vue'
+import LoadingSpinner from '@/components/LoadingSpinner.vue'
+import { getCategories } from '@/api/categories'
+import { getProduct, createProduct, updateProduct } from '@/api/products'
 
-const route = useRoute();
-const router = useRouter();
-const isEditing = computed(() => Boolean(route.params.id));
+const route     = useRoute()
+const router    = useRouter()
+const isEditing = computed(() => Boolean(route.params.id))
 
-const categories = ref([]);
+const categories = ref([])
 const form = reactive({
-  category_id: "",
-  name: "",
-  description: "",
-  price: "",
-  stock: "",
-});
-const errors = ref({});
-const loading = ref(false);
-const saving = ref(false);
-const notice = ref("");
+  category_id: '',
+  name: '',
+  description: '',
+  price: '',
+  stock: '',
+})
+const errors  = ref({})
+const loading = ref(false)
+const saving  = ref(false)
+const notice  = ref('')
 
 const fetchCategories = async () => {
-  const response = await api.get("/categories", { params: { per_page: 100 } });
-  categories.value = response.data.data.data;
-};
+  const { data } = await getCategories({ per_page: 100 })  // GET /api/categories?per_page=100
+  categories.value = data.data.data
+}
 
 const fetchProduct = async () => {
-  if (!isEditing.value) return;
+  if (!isEditing.value) return
 
-  const response = await api.get(`/products/${route.params.id}`);
-  const product = response.data.data;
+  const { data } = await getProduct(route.params.id)        // GET /api/products/:id
+  const product  = data.data
   Object.assign(form, {
     category_id: product.category_id,
-    name: product.name,
-    description: product.description || "",
-    price: product.price,
-    stock: product.stock,
-  });
-};
+    name:        product.name,
+    description: product.description || '',
+    price:       product.price,
+    stock:       product.stock,
+  })
+}
 
 const load = async () => {
-  loading.value = true;
+  loading.value = true
   try {
-    await Promise.all([fetchCategories(), fetchProduct()]);
+    await Promise.all([fetchCategories(), fetchProduct()])
+  } catch {
+    notice.value = 'Failed to load data.'
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 
 const submit = async () => {
-  saving.value = true;
-  errors.value = {};
+  saving.value = true
+  errors.value = {}
 
   const payload = {
     ...form,
     price: Number(form.price),
     stock: Number(form.stock),
-  };
+  }
 
   try {
     if (isEditing.value) {
-      await api.put(`/products/${route.params.id}`, payload);
-      notice.value = "Product updated successfully.";
+      await updateProduct(route.params.id, payload)         // PUT /api/products/:id
+      notice.value = 'Product updated successfully.'
     } else {
-      await api.post("/products", payload);
-      notice.value = "Product created successfully.";
-      Object.assign(form, { category_id: "", name: "", description: "", price: "", stock: "" });
+      await createProduct(payload)                          // POST /api/products
+      notice.value = 'Product created successfully.'
+      Object.assign(form, { category_id: '', name: '', description: '', price: '', stock: '' })
     }
-    setTimeout(() => router.push("/products"), 600);
+    setTimeout(() => router.push('/products'), 600)
   } catch (error) {
     if (error.response?.status === 422) {
-      errors.value = error.response.data.errors || {};
+      errors.value = error.response.data.errors ?? {}
+    } else {
+      notice.value = 'Something went wrong. Please try again.'
     }
   } finally {
-    saving.value = false;
+    saving.value = false
   }
-};
+}
 
-onMounted(load);
+onMounted(load)
 </script>

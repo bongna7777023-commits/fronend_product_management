@@ -36,59 +36,60 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import AlertMessage from "../../components/AlertMessage.vue";
-import LoadingSpinner from "../../components/LoadingSpinner.vue";
-import api from "../../services/api";
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import AlertMessage from '@/components/AlertMessage.vue'
+import LoadingSpinner from '@/components/LoadingSpinner.vue'
+import { getCategory, createCategory, updateCategory } from '@/api/categories'
 
-const route = useRoute();
-const router = useRouter();
-const isEditing = computed(() => Boolean(route.params.id));
+const route     = useRoute()
+const router    = useRouter()
+const isEditing = computed(() => Boolean(route.params.id))
 
-const form = reactive({
-  name: "",
-  description: "",
-});
-const errors = ref({});
-const loading = ref(false);
-const saving = ref(false);
-const notice = ref("");
+const form = reactive({ name: '', description: '' })
+const errors  = ref({})
+const loading = ref(false)
+const saving  = ref(false)
+const notice  = ref('')
 
 const fetchCategory = async () => {
-  if (!isEditing.value) return;
+  if (!isEditing.value) return
 
-  loading.value = true;
+  loading.value = true
   try {
-    const response = await api.get(`/categories/${route.params.id}`);
-    Object.assign(form, response.data.data);
+    const { data } = await getCategory(route.params.id)  // GET /api/categories/:id
+    Object.assign(form, data.data)
+  } catch {
+    notice.value = 'Failed to load category.'
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 
 const submit = async () => {
-  saving.value = true;
-  errors.value = {};
+  saving.value = true
+  errors.value = {}
 
   try {
     if (isEditing.value) {
-      await api.put(`/categories/${route.params.id}`, form);
-      notice.value = "Category updated successfully.";
+      await updateCategory(route.params.id, form)         // PUT /api/categories/:id
+      notice.value = 'Category updated successfully.'
     } else {
-      await api.post("/categories", form);
-      notice.value = "Category created successfully.";
-      Object.assign(form, { name: "", description: "" });
+      await createCategory(form)                          // POST /api/categories
+      notice.value = 'Category created successfully.'
+      Object.assign(form, { name: '', description: '' })
     }
-    setTimeout(() => router.push("/categories"), 600);
+    setTimeout(() => router.push('/categories'), 600)
   } catch (error) {
     if (error.response?.status === 422) {
-      errors.value = error.response.data.errors || {};
+      errors.value = error.response.data.errors ?? {}
+    } else {
+      notice.value = 'Something went wrong. Please try again.'
     }
   } finally {
-    saving.value = false;
+    saving.value = false
   }
-};
+}
 
-onMounted(fetchCategory);
+onMounted(fetchCategory)
 </script>
